@@ -1,0 +1,18 @@
+# Maven
+target/
+
+# Configuracao local com palavra-passe (NUNCA enviar para o GitHub)
+configuracao/application.properties
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# JavaGet-ChildItem "C:\Program Files\PostgreSQL" -Recurse -Filter psql.exe -ErrorAction SilentlyContinue | Select-Object FullName
+*.class
+*.log
+hs_err_pid*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

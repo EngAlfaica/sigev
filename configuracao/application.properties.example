@@ -1,0 +1,6 @@
+# 1. Copia este ficheiro para configuracao/application.properties
+# 2. Substitui a palavra-passe pela tua
+# O application.properties esta no .gitignore e NUNCA vai para o GitHub.
+db.url=jdbc:postgresql://localhost:5432/sigev_db
+db.user=sigev_user
+db.password=Keen8506
