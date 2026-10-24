@@ -19,13 +19,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProdutoServiceTest {
 
     private CategoriaRepositoryEmMemoria categorias;
+    private Sessao sessao;
     private ProdutoService servico;
     private Long categoriaId;
 
     @BeforeEach
     void preparar() {
         categorias = new CategoriaRepositoryEmMemoria();
-        servico = new ProdutoService(new ProdutoRepositoryEmMemoria(), categorias);
+        sessao = SessaoDeTeste.comAdmin();
+        servico = new ProdutoService(new ProdutoRepositoryEmMemoria(), categorias, sessao);
         // Todo produto precisa de uma categoria activa
         categoriaId = categorias.inserir(new Categoria("Bebidas", null)).getId();
     }
@@ -235,5 +237,50 @@ class ProdutoServiceTest {
         // Um produto desactivado deixa de aparecer na lista de reposicao
         servico.desactivar(emFalta.getId());
         assertTrue(servico.listarStockBaixo().isEmpty());
+    }
+
+    // ---------------- permissoes ----------------
+
+    @Test
+    void vendedorPodeConsultarMasNaoAlterarProdutos() {
+        Produto p = criarValido("A1");
+        SessaoDeTeste.passarParaVendedor(sessao);
+
+        // Consultar e permitido
+        assertEquals(1, servico.listar().size());
+        assertEquals(1, servico.pesquisar("agua").size());
+        assertEquals(1, servico.listarPorCategoria(categoriaId).size());
+        assertTrue(servico.listarStockBaixo().isEmpty());
+
+        // Alterar nao e
+        AcessoNegadoException erro = assertThrows(AcessoNegadoException.class,
+                () -> criarValido("B2"));
+        assertEquals("Esta operacao e reservada a administradores.", erro.getMessage());
+        assertThrows(AcessoNegadoException.class,
+                () -> servico.actualizar(p.getId(), "A1", "Outro nome", null,
+                        new BigDecimal("1.00"), 0, categoriaId));
+        assertThrows(AcessoNegadoException.class, () -> servico.desactivar(p.getId()));
+        assertThrows(AcessoNegadoException.class, () -> servico.activar(p.getId()));
+
+        // E nada foi alterado
+        assertEquals(1, servico.listar().size());
+        Produto lido = servico.listar().get(0);
+        assertEquals("Agua mineral", lido.getNome());
+        assertEquals(new BigDecimal("35.00"), lido.getPrecoVenda());
+        assertTrue(lido.isActivo());
+    }
+
+    @Test
+    void semSessaoNenhumaOperacaoDeProdutoEPermitida() {
+        sessao.terminar();
+
+        AcessoNegadoException erro = assertThrows(AcessoNegadoException.class,
+                () -> servico.listar());
+        assertEquals("Tem de iniciar sessao para continuar.", erro.getMessage());
+
+        assertThrows(AcessoNegadoException.class, () -> servico.pesquisar("x"));
+        assertThrows(AcessoNegadoException.class, () -> servico.listarPorCategoria(categoriaId));
+        assertThrows(AcessoNegadoException.class, () -> servico.listarStockBaixo());
+        assertThrows(AcessoNegadoException.class, () -> criarValido("A1"));
     }
 }

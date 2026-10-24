@@ -16,6 +16,8 @@ import java.util.Optional;
  * Regras de negocio dos produtos.
  * Depende de INTERFACES (ProdutoRepository e CategoriaRepository), nunca do JDBC.
  * O stock NAO e alterado aqui: so muda por movimentos (vendas, entradas, ajustes).
+ * Permissoes: so administradores alteram; qualquer utilizador com sessao consulta.
+ * A permissao e verificada ANTES da validacao dos dados.
  */
 public class ProdutoService {
 
@@ -43,15 +45,18 @@ public class ProdutoService {
 
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
+    private final Sessao sessao;
 
-    public ProdutoService(ProdutoRepository produtos, CategoriaRepository categorias) {
+    public ProdutoService(ProdutoRepository produtos, CategoriaRepository categorias, Sessao sessao) {
         this.produtos = produtos;
         this.categorias = categorias;
+        this.sessao = sessao;
     }
 
-    /** Cria um produto novo, com o stock inicial indicado, depois de validar tudo. */
+    /** Cria um produto novo, com o stock inicial indicado, depois de validar tudo. So administradores. */
     public Produto criar(String codigo, String nome, String descricao, BigDecimal precoVenda,
                          int quantidadeInicial, int stockMinimo, long categoriaId) {
+        sessao.exigirAdmin();
         String codigoLimpo = validarCodigo(codigo);
         String nomeLimpo = validarNome(nome);
         String descricaoLimpa = validarDescricao(descricao);
@@ -81,9 +86,10 @@ public class ProdutoService {
         }
     }
 
-    /** Altera os dados de um produto. NAO altera o stock (nao ha parametro para isso). */
+    /** Altera os dados de um produto. NAO altera o stock (nao ha parametro para isso). So administradores. */
     public void actualizar(long id, String codigo, String nome, String descricao,
                            BigDecimal precoVenda, int stockMinimo, long categoriaId) {
+        sessao.exigirAdmin();
         Produto produto = produtos.procurarPorId(id)
                 .orElseThrow(() -> new ValidacaoException(MSG_NAO_ENCONTRADO));
 
@@ -123,33 +129,42 @@ public class ProdutoService {
         }
     }
 
-    /** Desactiva em vez de apagar: as vendas antigas continuam a apontar para o produto. */
+    /** Desactiva em vez de apagar: as vendas antigas continuam a apontar para o produto. So administradores. */
     public void desactivar(long id) {
+        sessao.exigirAdmin();
         mudarEstado(id, false);
     }
 
+    /** So administradores. */
     public void activar(long id) {
+        sessao.exigirAdmin();
         mudarEstado(id, true);
     }
 
+    /** Qualquer utilizador com sessao iniciada. */
     public List<Produto> listar() {
+        sessao.exigirAutenticado();
         return produtos.listarTodos();
     }
 
-    /** Sem texto devolve todos; com texto filtra por parte do codigo ou do nome. */
+    /** Sem texto devolve todos; com texto filtra por parte do codigo ou do nome. Qualquer utilizador com sessao. */
     public List<Produto> pesquisar(String texto) {
+        sessao.exigirAutenticado();
         if (texto == null || texto.isBlank()) {
             return produtos.listarTodos();
         }
         return produtos.pesquisar(texto.trim());
     }
 
+    /** Qualquer utilizador com sessao iniciada. */
     public List<Produto> listarPorCategoria(long categoriaId) {
+        sessao.exigirAutenticado();
         return produtos.listarPorCategoria(categoriaId);
     }
 
-    /** Produtos activos que chegaram ao stock minimo ou ficaram abaixo dele. */
+    /** Produtos activos que chegaram ao stock minimo ou ficaram abaixo dele. Qualquer utilizador com sessao. */
     public List<Produto> listarStockBaixo() {
+        sessao.exigirAutenticado();
         return produtos.listarStockBaixo();
     }
 

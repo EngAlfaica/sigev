@@ -10,6 +10,8 @@ import java.util.Optional;
 /**
  * Regras de negocio das categorias.
  * Depende da INTERFACE CategoriaRepository, nunca da implementacao JDBC.
+ * Permissoes: so administradores alteram; qualquer utilizador com sessao consulta.
+ * A permissao e verificada ANTES da validacao dos dados.
  */
 public class CategoriaService {
 
@@ -23,13 +25,16 @@ public class CategoriaService {
     private static final String MSG_NAO_ENCONTRADA = "Categoria nao encontrada.";
 
     private final CategoriaRepository repositorio;
+    private final Sessao sessao;
 
-    public CategoriaService(CategoriaRepository repositorio) {
+    public CategoriaService(CategoriaRepository repositorio, Sessao sessao) {
         this.repositorio = repositorio;
+        this.sessao = sessao;
     }
 
-    /** Cria uma categoria nova depois de validar os dados. */
+    /** Cria uma categoria nova depois de validar os dados. So administradores. */
     public Categoria criar(String nome, String descricao) {
+        sessao.exigirAdmin();
         String nomeLimpo = validarNome(nome);
         String descricaoLimpa = validarDescricao(descricao);
 
@@ -39,13 +44,14 @@ public class CategoriaService {
         try {
             return repositorio.inserir(new Categoria(nomeLimpo, descricaoLimpa));
         } catch (DuplicadoException e) {
-            // Duas pessoas a criar o mesmo nome ao mesmo tempo: a base de dados apanha o que a         verificacao acima nao viu
+            // Duas pessoas a criar o mesmo nome ao mesmo tempo: a base de dados apanha o que a verificacao acima nao viu
             throw new ValidacaoException(MSG_DUPLICADA);
         }
     }
 
-    /** Altera nome e descricao de uma categoria existente. */
+    /** Altera nome e descricao de uma categoria existente. So administradores. */
     public void actualizar(long id, String nome, String descricao) {
+        sessao.exigirAdmin();
         Categoria categoria = repositorio.procurarPorId(id)
                 .orElseThrow(() -> new ValidacaoException(MSG_NAO_ENCONTRADA));
         String nomeLimpo = validarNome(nome);
@@ -66,21 +72,27 @@ public class CategoriaService {
         }
     }
 
-    /** Desactiva em vez de apagar: os produtos ligados a esta categoria continuam validos. */
+    /** Desactiva em vez de apagar: os produtos ligados a esta categoria continuam validos. So administradores. */
     public void desactivar(long id) {
+        sessao.exigirAdmin();
         mudarEstado(id, false);
     }
 
+    /** So administradores. */
     public void activar(long id) {
+        sessao.exigirAdmin();
         mudarEstado(id, true);
     }
 
+    /** Qualquer utilizador com sessao iniciada. */
     public List<Categoria> listar() {
+        sessao.exigirAutenticado();
         return repositorio.listarTodas();
     }
 
-    /** Sem texto devolve todas; com texto filtra por parte do nome. */
+    /** Sem texto devolve todas; com texto filtra por parte do nome. Qualquer utilizador com sessao. */
     public List<Categoria> pesquisar(String texto) {
+        sessao.exigirAutenticado();
         if (texto == null || texto.isBlank()) {
             return repositorio.listarTodas();
         }
