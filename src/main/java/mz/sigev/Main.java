@@ -2,12 +2,15 @@ package mz.sigev;
 
 import mz.sigev.config.ConnectionFactory;
 import mz.sigev.config.DatabaseConfig;
+import mz.sigev.persistence.CategoriaRepositoryJDBC;
 import mz.sigev.persistence.UtilizadorRepositoryJDBC;
 import mz.sigev.presentation.Aplicacao;
+import mz.sigev.repository.CategoriaRepository;
 import mz.sigev.repository.UtilizadorRepository;
 import mz.sigev.security.BCryptPasswordHasher;
 import mz.sigev.security.PasswordHasher;
 import mz.sigev.service.AuthService;
+import mz.sigev.service.CategoriaService;
 import mz.sigev.service.Sessao;
 import mz.sigev.service.UtilizadorService;
 
@@ -17,7 +20,7 @@ import javax.swing.UIManager;
 
 /**
  * Ponto de entrada. Monta as pecas, uma dentro da outra, passando cada dependencia pelo construtor:
- * configuracao -> fabrica de ligacoes -> repositorio -> servicos -> aplicacao (janelas).
+ * configuracao -> fabrica de ligacoes -> repositorios -> servicos -> aplicacao (janelas).
  */
 public class Main {
 
@@ -26,14 +29,18 @@ public class Main {
             DatabaseConfig config = DatabaseConfig.carregar();
             ConnectionFactory fabrica = new ConnectionFactory(config);
 
-            // Repositorio: o tipo da variavel e a INTERFACE, so aqui se escolhe a implementacao JDBC
+            // Repositorios: o tipo das variaveis e a INTERFACE, so aqui se escolhe a implementacao JDBC
             UtilizadorRepository utilizadores = new UtilizadorRepositoryJDBC(fabrica);
+            CategoriaRepository categorias = new CategoriaRepositoryJDBC(fabrica);
+
             PasswordHasher hasher = new BCryptPasswordHasher();
-            Sessao sessao = new Sessao();
+            Sessao sessao = new Sessao();     // partilhada: o login inicia-a e todos os servicos a consultam
 
             AuthService authService = new AuthService(utilizadores, hasher, sessao);
             UtilizadorService utilizadorService = new UtilizadorService(utilizadores, hasher, sessao);
-            Aplicacao aplicacao = new Aplicacao(authService, utilizadorService);
+            CategoriaService categoriaService = new CategoriaService(categorias, sessao);
+
+            Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService);
 
             // Toda a criacao de componentes Swing acontece na Event Dispatch Thread
             SwingUtilities.invokeLater(() -> {

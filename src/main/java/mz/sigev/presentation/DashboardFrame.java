@@ -2,61 +2,93 @@ package mz.sigev.presentation;
 
 import mz.sigev.domain.Utilizador;
 import mz.sigev.service.AuthService;
+import mz.sigev.service.CategoriaService;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 
 /**
- * Painel principal (versao PROVISORIA).
- * Por agora so mostra quem tem a sessao iniciada e permite terminar a sessao.
- * Os indicadores, o menu de modulos e a navegacao por perfil vem nas proximas entregas.
+ * Painel principal: cabecalho com o utilizador e o botao de terminar sessao,
+ * e um separador por modulo. Os modulos novos acrescentam-se aqui, um separador de cada vez.
  */
 public class DashboardFrame extends JFrame {
 
     private final AuthService authService;
     private final Navegacao navegacao;
 
-    public DashboardFrame(Utilizador utilizador, AuthService authService, Navegacao navegacao) {
+    public DashboardFrame(Utilizador utilizador, AuthService authService,
+                          CategoriaService categoriaService, Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
 
-        JLabel titulo = new JLabel("Sistema Integrado de Gestao de Vendas", SwingConstants.CENTER);
-        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 22f));
+        JTabbedPane separadores = new JTabbedPane();
+        separadores.addTab("Inicio", construirInicio(utilizador));
+        separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
 
-        JLabel boasVindas = new JLabel("Bem-vindo, " + utilizador.getNomeCompleto(), SwingConstants.CENTER);
-        JLabel perfil = new JLabel("Perfil: " + utilizador.getPerfil(), SwingConstants.CENTER);   // toString() do Perfil
+        JPanel raiz = new JPanel(new BorderLayout());
+        raiz.add(construirCabecalho(utilizador), BorderLayout.NORTH);
+        raiz.add(separadores, BorderLayout.CENTER);
+        setContentPane(raiz);
 
-        JPanel texto = new JPanel(new GridLayout(3, 1, 0, 8));
-        texto.add(titulo);
-        texto.add(boasVindas);
-        texto.add(perfil);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(860, 520));
+        setSize(1000, 640);
+        setLocationRelativeTo(null);
+    }
+
+    private JPanel construirCabecalho(Utilizador utilizador) {
+        JLabel titulo = new JLabel("SIGEV");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 20f));
+
+        JLabel quem = new JLabel(utilizador.getNomeCompleto() + "  (" + utilizador.getPerfil() + ")");
 
         JButton btnTerminar = new JButton("Terminar sessao");
         btnTerminar.addActionListener(e -> terminarSessao());
 
-        JPanel raiz = new JPanel(new BorderLayout(0, 24));
-        raiz.setBorder(BorderFactory.createEmptyBorder(32, 40, 32, 40));
-        raiz.add(texto, BorderLayout.CENTER);
-        raiz.add(btnTerminar, BorderLayout.SOUTH);
-        setContentPane(raiz);
+        JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        direita.setOpaque(false);
+        direita.add(quem);
+        direita.add(btnTerminar);
 
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(520, 260));
-        pack();
-        setLocationRelativeTo(null);
+        JPanel cabecalho = new JPanel(new BorderLayout());
+        cabecalho.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(8, 16, 8, 16)));
+        cabecalho.add(titulo, BorderLayout.WEST);
+        cabecalho.add(direita, BorderLayout.EAST);
+        return cabecalho;
+    }
+
+    /** Pagina de boas-vindas (provisoria: os indicadores reais vem quando houver vendas). */
+    private JPanel construirInicio(Utilizador utilizador) {
+        JLabel boasVindas = new JLabel("Bem-vindo, " + utilizador.getNomeCompleto(), SwingConstants.CENTER);
+        boasVindas.setFont(boasVindas.getFont().deriveFont(Font.BOLD, 18f));
+        JLabel dica = new JLabel("Escolha um modulo nos separadores acima.", SwingConstants.CENTER);
+
+        JPanel texto = new JPanel(new GridLayout(2, 1, 0, 8));
+        texto.add(boasVindas);
+        texto.add(dica);
+
+        JPanel centrado = new JPanel(new GridBagLayout());    // um unico componente fica no centro
+        centrado.add(texto);
+        return centrado;
     }
 
     private void terminarSessao() {
-        authService.terminarSessao();     // operacao instantanea: nao precisa de SwingWorker
+        authService.terminarSessao();     // instantaneo: nao precisa de SwingWorker
         navegacao.mostrarLogin();
     }
 }
