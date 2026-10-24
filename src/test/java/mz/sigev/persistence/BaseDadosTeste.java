@@ -1,16 +1,18 @@
 package mz.sigev.persistence;
 
-import mz.sigev.config.ConnectionFactory;
-import mz.sigev.config.DatabaseConfig;
-
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+import mz.sigev.config.ConnectionFactory;
+import mz.sigev.config.DatabaseConfig;
+
 /** Apoio aos testes de integracao: liga a sigev_test e limpa as tabelas. */
 final class BaseDadosTeste {
 
-    private static final String URL_TESTE = "jdbc:postgresql://localhost:5432/sigev_test";
+    // Tempos limite mais largos (30 s): em Windows, abrir uma ligacao nova pode ser lento
+    private static final String URL_TESTE =
+            "jdbc:postgresql://localhost:5432/sigev_test?connectTimeout=30&loginTimeout=30";
 
     private BaseDadosTeste() { }
 
