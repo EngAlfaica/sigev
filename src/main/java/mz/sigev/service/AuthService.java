@@ -1,11 +1,11 @@
 package mz.sigev.service;
 
-import java.util.Locale;
-import java.util.Optional;
-
 import mz.sigev.domain.Utilizador;
 import mz.sigev.repository.UtilizadorRepository;
 import mz.sigev.security.PasswordHasher;
+
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Autenticacao: iniciar e terminar sessao.
@@ -63,23 +63,12 @@ public class AuthService {
             throw new ValidacaoException(MSG_DESACTIVADA);
         }
 
-        Utilizador paraSessao = copiaSemHash(utilizador);
+        Utilizador paraSessao = utilizador.copiaSemHash();
         sessao.iniciar(paraSessao);
         return paraSessao;
     }
 
     public void terminarSessao() {
         sessao.terminar();
-    }
-
-    /** O hash serve so para verificar o login: nao anda pela memoria da aplicacao durante a sessao. */
-    private Utilizador copiaSemHash(Utilizador original) {
-        Utilizador copia = new Utilizador();
-        copia.setId(original.getId());
-        copia.setNomeUtilizador(original.getNomeUtilizador());
-        copia.setNomeCompleto(original.getNomeCompleto());
-        copia.setPerfil(original.getPerfil());
-        copia.setActivo(original.isActivo());
-        return copia;
     }
 }

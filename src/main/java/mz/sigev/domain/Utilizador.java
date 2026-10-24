@@ -16,6 +16,20 @@ public class Utilizador {
         return perfil == Perfil.ADMIN;
     }
 
+    /**
+     * Copia para mostrar na janela ou guardar na sessao: tem tudo menos o hash.
+     * O hash so serve para verificar o login e nao deve andar pela memoria da aplicacao.
+     */
+    public Utilizador copiaSemHash() {
+        Utilizador copia = new Utilizador();
+        copia.setId(id);
+        copia.setNomeUtilizador(nomeUtilizador);
+        copia.setNomeCompleto(nomeCompleto);
+        copia.setPerfil(perfil);
+        copia.setActivo(activo);
+        return copia;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
