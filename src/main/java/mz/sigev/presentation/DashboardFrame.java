@@ -3,6 +3,7 @@ package mz.sigev.presentation;
 import mz.sigev.domain.Utilizador;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ProdutoService;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -29,14 +30,26 @@ public class DashboardFrame extends JFrame {
     private final Navegacao navegacao;
 
     public DashboardFrame(Utilizador utilizador, AuthService authService,
-                          CategoriaService categoriaService, Navegacao navegacao) {
+                          CategoriaService categoriaService, ProdutoService produtoService,
+                          Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
 
+        ProdutoPanel produtoPanel = new ProdutoPanel(produtoService, categoriaService, utilizador.isAdmin());
+
         JTabbedPane separadores = new JTabbedPane();
         separadores.addTab("Inicio", construirInicio(utilizador));
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
+        separadores.addTab("Produtos", produtoPanel);
+
+        // ChangeListener: avisa quando se muda de separador.
+        // Ao abrir "Produtos", recarrega para ver as categorias que se tenham alterado entretanto.
+        separadores.addChangeListener(e -> {
+            if (separadores.getSelectedComponent() == produtoPanel) {
+                produtoPanel.recarregar();
+            }
+        });
 
         JPanel raiz = new JPanel(new BorderLayout());
         raiz.add(construirCabecalho(utilizador), BorderLayout.NORTH);
@@ -44,8 +57,8 @@ public class DashboardFrame extends JFrame {
         setContentPane(raiz);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(860, 520));
-        setSize(1000, 640);
+        setMinimumSize(new Dimension(960, 540));
+        setSize(1180, 680);
         setLocationRelativeTo(null);
     }
 

@@ -3,14 +3,17 @@ package mz.sigev;
 import mz.sigev.config.ConnectionFactory;
 import mz.sigev.config.DatabaseConfig;
 import mz.sigev.persistence.CategoriaRepositoryJDBC;
+import mz.sigev.persistence.ProdutoRepositoryJDBC;
 import mz.sigev.persistence.UtilizadorRepositoryJDBC;
 import mz.sigev.presentation.Aplicacao;
 import mz.sigev.repository.CategoriaRepository;
+import mz.sigev.repository.ProdutoRepository;
 import mz.sigev.repository.UtilizadorRepository;
 import mz.sigev.security.BCryptPasswordHasher;
 import mz.sigev.security.PasswordHasher;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ProdutoService;
 import mz.sigev.service.Sessao;
 import mz.sigev.service.UtilizadorService;
 
@@ -32,6 +35,7 @@ public class Main {
             // Repositorios: o tipo das variaveis e a INTERFACE, so aqui se escolhe a implementacao JDBC
             UtilizadorRepository utilizadores = new UtilizadorRepositoryJDBC(fabrica);
             CategoriaRepository categorias = new CategoriaRepositoryJDBC(fabrica);
+            ProdutoRepository produtos = new ProdutoRepositoryJDBC(fabrica);
 
             PasswordHasher hasher = new BCryptPasswordHasher();
             Sessao sessao = new Sessao();     // partilhada: o login inicia-a e todos os servicos a consultam
@@ -39,8 +43,9 @@ public class Main {
             AuthService authService = new AuthService(utilizadores, hasher, sessao);
             UtilizadorService utilizadorService = new UtilizadorService(utilizadores, hasher, sessao);
             CategoriaService categoriaService = new CategoriaService(categorias, sessao);
+            ProdutoService produtoService = new ProdutoService(produtos, categorias, sessao);
 
-            Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService);
+            Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService, produtoService);
 
             // Toda a criacao de componentes Swing acontece na Event Dispatch Thread
             SwingUtilities.invokeLater(() -> {

@@ -3,6 +3,7 @@ package mz.sigev.presentation;
 import mz.sigev.domain.Utilizador;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ProdutoService;
 import mz.sigev.service.UtilizadorService;
 
 import javax.swing.JFrame;
@@ -19,14 +20,16 @@ public class Aplicacao implements Navegacao {
     private final AuthService authService;
     private final UtilizadorService utilizadorService;
     private final CategoriaService categoriaService;
+    private final ProdutoService produtoService;
 
     private JFrame janelaActual;
 
     public Aplicacao(AuthService authService, UtilizadorService utilizadorService,
-                     CategoriaService categoriaService) {
+                     CategoriaService categoriaService, ProdutoService produtoService) {
         this.authService = authService;
         this.utilizadorService = utilizadorService;
         this.categoriaService = categoriaService;
+        this.produtoService = produtoService;
     }
 
     /**
@@ -72,7 +75,7 @@ public class Aplicacao implements Navegacao {
 
     @Override
     public void mostrarDashboard(Utilizador utilizador) {
-        mostrar(new DashboardFrame(utilizador, authService, categoriaService, this));
+        mostrar(new DashboardFrame(utilizador, authService, categoriaService, produtoService, this));
     }
 
     /** Mostra a nova janela ANTES de fechar a anterior: assim nunca ha um instante sem janelas abertas. */
