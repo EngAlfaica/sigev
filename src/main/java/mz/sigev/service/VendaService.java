@@ -1,9 +1,11 @@
 package mz.sigev.service;
 
+import mz.sigev.domain.Cliente;
 import mz.sigev.domain.ItemVenda;
 import mz.sigev.domain.Produto;
 import mz.sigev.domain.Utilizador;
 import mz.sigev.domain.Venda;
+import mz.sigev.repository.ClienteRepository;
 import mz.sigev.repository.ProdutoRepository;
 import mz.sigev.repository.VendaRecusadaException;
 import mz.sigev.repository.VendaRepository;
@@ -20,6 +22,10 @@ import java.util.Optional;
  * As verificacoes de stock feitas aqui sao um AVISO CEDO ao vendedor; a decisao final e da
  * transaccao do VendaRepository, que verifica tudo com os produtos bloqueados.
  *
+ * O cliente e opcional (venda a cliente ocasional). Se houver cliente, tem de existir e estar activo:
+ * verifica-se ao escolhe-lo (definirCliente) e DE NOVO ao confirmar, porque pode ter sido
+ * desactivado entretanto.
+ *
  * Permissoes: qualquer utilizador com sessao pode vender. Cada carrinho pertence a quem o criou.
  * Cancelar uma venda e simplesmente deitar fora o carrinho (nada foi gravado).
  */
@@ -34,14 +40,18 @@ public class VendaService {
     private static final String MSG_CARRINHO_VAZIO = "O carrinho esta vazio.";
     private static final String MSG_JA_REGISTADA = "Esta venda ja foi registada: comece uma venda nova.";
     private static final String MSG_OUTRO_UTILIZADOR = "Este carrinho pertence a outro utilizador.";
+    private static final String MSG_CLIENTE_NAO_ENCONTRADO = "Cliente nao encontrado.";
 
     private final VendaRepository vendas;
     private final ProdutoRepository produtos;
+    private final ClienteRepository clientes;
     private final Sessao sessao;
 
-    public VendaService(VendaRepository vendas, ProdutoRepository produtos, Sessao sessao) {
+    public VendaService(VendaRepository vendas, ProdutoRepository produtos,
+                        ClienteRepository clientes, Sessao sessao) {
         this.vendas = vendas;
         this.produtos = produtos;
+        this.clientes = clientes;
         this.sessao = sessao;
     }
 
@@ -91,6 +101,18 @@ public class VendaService {
     }
 
     /**
+     * Associa um cliente ao carrinho. O cliente tem de existir e estar activo.
+     * Com {@code null}, a venda volta a ser a um cliente ocasional.
+     */
+    public void definirCliente(Venda carrinho, Long clienteId) {
+        validarCarrinhoDoUtilizador(carrinho);
+        if (clienteId != null) {
+            validarClienteActivo(clienteId);
+        }
+        carrinho.setClienteId(clienteId);
+    }
+
+    /**
      * Confirma a venda: regista-a numa transaccao (venda, itens, desconto de stock e movimentos).
      * Se a transaccao recusar a venda (sem stock, preco alterado, produto indisponivel),
      * traduz a recusa numa mensagem clara e NADA fica gravado.
@@ -100,6 +122,10 @@ public class VendaService {
         validarCarrinhoDoUtilizador(carrinho);
         if (carrinho.estaVazio()) {
             throw new ValidacaoException(MSG_CARRINHO_VAZIO);
+        }
+        // O cliente pode ter sido desactivado desde que foi escolhido: verifica-se de novo, no ultimo momento
+        if (carrinho.getClienteId() != null) {
+            validarClienteActivo(carrinho.getClienteId());
         }
         try {
             return vendas.registar(carrinho);
@@ -139,6 +165,14 @@ public class VendaService {
             throw new ValidacaoException("O produto " + produto.getNome() + " esta desactivado.");
         }
         return produto;
+    }
+
+    private void validarClienteActivo(long clienteId) {
+        Cliente cliente = clientes.procurarPorId(clienteId)
+                .orElseThrow(() -> new ValidacaoException(MSG_CLIENTE_NAO_ENCONTRADO));
+        if (!cliente.isActivo()) {
+            throw new ValidacaoException("O cliente " + cliente.getNome() + " esta desactivado.");
+        }
     }
 
     private Optional<ItemVenda> procurarItem(Venda carrinho, long produtoId) {

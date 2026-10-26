@@ -1,5 +1,6 @@
 package mz.sigev.service;
 
+import mz.sigev.domain.Cliente;
 import mz.sigev.domain.EstadoVenda;
 import mz.sigev.domain.ItemVenda;
 import mz.sigev.domain.Perfil;
@@ -24,6 +25,7 @@ class VendaServiceTest {
 
     private Sessao sessao;
     private ProdutoRepositoryEmMemoria produtos;
+    private ClienteRepositoryEmMemoria clientes;
     private VendaRepositoryEmMemoria vendas;
     private VendaService servico;
     private Long agua;       // 10 em stock, a 35.00
@@ -34,8 +36,9 @@ class VendaServiceTest {
         sessao = new Sessao();
         SessaoDeTeste.passarParaVendedor(sessao);                // vendedor "maria", com id 2
         produtos = new ProdutoRepositoryEmMemoria();
+        clientes = new ClienteRepositoryEmMemoria();
         vendas = new VendaRepositoryEmMemoria();
-        servico = new VendaService(vendas, produtos, sessao);
+        servico = new VendaService(vendas, produtos, clientes, sessao);
 
         agua = produtos.inserir(produto("BEB001", "Agua mineral", "35.00", true)).getId();
         arroz = produtos.inserir(produto("MER001", "Arroz 5kg", "450.50", true)).getId();
@@ -51,6 +54,12 @@ class VendaServiceTest {
         p.setCategoriaId(1L);
         p.setActivo(activo);
         return p;
+    }
+
+    private Long novoCliente(String nome, boolean activo) {
+        Cliente c = new Cliente(nome, null, null);
+        c.setActivo(activo);
+        return clientes.inserir(c).getId();
     }
 
     // ---------------- carrinho ----------------
@@ -362,5 +371,97 @@ class VendaServiceTest {
 
         assertEquals(1L, carrinho.getUtilizadorId());
         assertEquals(1, vendas.totalVendas());
+    }
+
+    // ---------------- cliente ----------------
+
+    @Test
+    void definirClienteAssociaUmClienteActivoAoCarrinho() {
+        Long maria = novoCliente("Maria Santos", true);
+        Venda carrinho = servico.novoCarrinho();
+
+        servico.definirCliente(carrinho, maria);
+
+        assertEquals(maria, carrinho.getClienteId());
+    }
+
+    @Test
+    void definirClienteNuloVoltaAVendaAClienteOcasional() {
+        Long maria = novoCliente("Maria Santos", true);
+        Venda carrinho = servico.novoCarrinho();
+        servico.definirCliente(carrinho, maria);
+
+        servico.definirCliente(carrinho, null);
+
+        assertNull(carrinho.getClienteId());
+    }
+
+    @Test
+    void definirClienteRejeitaClienteInexistenteOuDesactivado() {
+        Long desactivado = novoCliente("Joao Antigo", false);
+        Venda carrinho = servico.novoCarrinho();
+
+        ValidacaoException inexistente = assertThrows(ValidacaoException.class,
+                () -> servico.definirCliente(carrinho, 999L));
+        assertEquals("Cliente nao encontrado.", inexistente.getMessage());
+
+        ValidacaoException erro = assertThrows(ValidacaoException.class,
+                () -> servico.definirCliente(carrinho, desactivado));
+        assertEquals("O cliente Joao Antigo esta desactivado.", erro.getMessage());
+
+        assertNull(carrinho.getClienteId());                     // o carrinho nao ficou com nenhum dos dois
+    }
+
+    @Test
+    void confirmarVerificaDeNovoOClienteDesactivadoEntretanto() {
+        Long maria = novoCliente("Maria Santos", true);
+        Venda carrinho = servico.novoCarrinho();
+        servico.adicionarProduto(carrinho, agua, 1);
+        servico.definirCliente(carrinho, maria);
+
+        clientes.alterarEstado(maria, false);                    // um administrador desactiva-a entretanto
+
+        ValidacaoException desactivada = assertThrows(ValidacaoException.class,
+                () -> servico.confirmar(carrinho));
+        assertEquals("O cliente Maria Santos esta desactivado.", desactivada.getMessage());
+
+        // Mesmo um cliente posto directamente no carrinho (sem passar por definirCliente) e verificado
+        carrinho.setClienteId(999L);
+        ValidacaoException inexistente = assertThrows(ValidacaoException.class,
+                () -> servico.confirmar(carrinho));
+        assertEquals("Cliente nao encontrado.", inexistente.getMessage());
+
+        assertEquals(0, vendas.totalVendas());                   // nenhuma das duas tentativas registou nada
+    }
+
+    @Test
+    void umaVendaComClienteFicaRegistadaComOClienteCerto() {
+        Long maria = novoCliente("Maria Santos", true);
+        Venda carrinho = servico.novoCarrinho();
+        servico.adicionarProduto(carrinho, agua, 2);
+        servico.definirCliente(carrinho, maria);
+
+        servico.confirmar(carrinho);
+
+        assertEquals(maria, carrinho.getClienteId());
+        assertEquals(maria, vendas.procurarPorId(carrinho.getId()).orElseThrow().getClienteId());
+    }
+
+    @Test
+    void definirClienteExigeSessaoECarrinhoProprio() {
+        Long maria = novoCliente("Maria Santos", true);
+        Venda carrinho = servico.novoCarrinho();
+
+        // Outro utilizador com o carrinho da Maria ainda em memoria
+        sessao.iniciar(SessaoDeTeste.utilizador(1L, "admin", Perfil.ADMIN));
+        ValidacaoException outro = assertThrows(ValidacaoException.class,
+                () -> servico.definirCliente(carrinho, maria));
+        assertEquals("Este carrinho pertence a outro utilizador.", outro.getMessage());
+
+        // Sem sessao
+        sessao.terminar();
+        assertThrows(AcessoNegadoException.class, () -> servico.definirCliente(carrinho, maria));
+
+        assertNull(carrinho.getClienteId());
     }
 }
