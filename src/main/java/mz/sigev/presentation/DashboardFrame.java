@@ -3,6 +3,7 @@ package mz.sigev.presentation;
 import mz.sigev.domain.Utilizador;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ClienteService;
 import mz.sigev.service.ProdutoService;
 
 import javax.swing.BorderFactory;
@@ -31,7 +32,7 @@ public class DashboardFrame extends JFrame {
 
     public DashboardFrame(Utilizador utilizador, AuthService authService,
                           CategoriaService categoriaService, ProdutoService produtoService,
-                          Navegacao navegacao) {
+                          ClienteService clienteService, Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
@@ -42,6 +43,7 @@ public class DashboardFrame extends JFrame {
         separadores.addTab("Inicio", construirInicio(utilizador));
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
+        separadores.addTab("Clientes", new ClientePanel(clienteService, utilizador.isAdmin()));
 
         // ChangeListener: avisa quando se muda de separador.
         // Ao abrir "Produtos", recarrega para ver as categorias que se tenham alterado entretanto.
