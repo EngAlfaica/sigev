@@ -1,18 +1,5 @@
 package mz.sigev.presentation;
 
-import mz.sigev.domain.Utilizador;
-import mz.sigev.service.AuthService;
-import mz.sigev.service.CategoriaService;
-import mz.sigev.service.ClienteService;
-import mz.sigev.service.ProdutoService;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -21,9 +8,25 @@ import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingConstants;
+
+import mz.sigev.domain.Utilizador;
+import mz.sigev.service.AuthService;
+import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ClienteService;
+import mz.sigev.service.ProdutoService;
+import mz.sigev.service.UtilizadorService;
+
 /**
  * Painel principal: cabecalho com o utilizador e o botao de terminar sessao,
  * e um separador por modulo. Os modulos novos acrescentam-se aqui, um separador de cada vez.
+ * O separador "Utilizadores" so existe para administradores.
  */
 public class DashboardFrame extends JFrame {
 
@@ -32,7 +35,8 @@ public class DashboardFrame extends JFrame {
 
     public DashboardFrame(Utilizador utilizador, AuthService authService,
                           CategoriaService categoriaService, ProdutoService produtoService,
-                          ClienteService clienteService, Navegacao navegacao) {
+                          ClienteService clienteService, UtilizadorService utilizadorService,
+                          Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
@@ -44,6 +48,9 @@ public class DashboardFrame extends JFrame {
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
         separadores.addTab("Clientes", new ClientePanel(clienteService, utilizador.isAdmin()));
+        if (utilizador.isAdmin()) {
+            separadores.addTab("Utilizadores", new UtilizadorPanel(utilizadorService, utilizador.getId()));
+        }
 
         // ChangeListener: avisa quando se muda de separador.
         // Ao abrir "Produtos", recarrega para ver as categorias que se tenham alterado entretanto.

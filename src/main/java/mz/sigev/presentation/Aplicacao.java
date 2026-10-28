@@ -80,7 +80,7 @@ public class Aplicacao implements Navegacao {
     @Override
     public void mostrarDashboard(Utilizador utilizador) {
         mostrar(new DashboardFrame(utilizador, authService, categoriaService, produtoService,
-                clienteService, this));
+                clienteService, utilizadorService, this));
     }
 
     /** Mostra a nova janela ANTES de fechar a anterior: assim nunca ha um instante sem janelas abertas. */
