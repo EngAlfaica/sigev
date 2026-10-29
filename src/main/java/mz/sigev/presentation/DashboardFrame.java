@@ -1,12 +1,12 @@
 package mz.sigev.presentation;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
+import mz.sigev.domain.Utilizador;
+import mz.sigev.service.AuthService;
+import mz.sigev.service.CategoriaService;
+import mz.sigev.service.ClienteService;
+import mz.sigev.service.ProdutoService;
+import mz.sigev.service.UtilizadorService;
+import mz.sigev.service.VendaService;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -15,13 +15,13 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
-
-import mz.sigev.domain.Utilizador;
-import mz.sigev.service.AuthService;
-import mz.sigev.service.CategoriaService;
-import mz.sigev.service.ClienteService;
-import mz.sigev.service.ProdutoService;
-import mz.sigev.service.UtilizadorService;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 
 /**
  * Painel principal: cabecalho com o utilizador e o botao de terminar sessao,
@@ -36,15 +36,18 @@ public class DashboardFrame extends JFrame {
     public DashboardFrame(Utilizador utilizador, AuthService authService,
                           CategoriaService categoriaService, ProdutoService produtoService,
                           ClienteService clienteService, UtilizadorService utilizadorService,
-                          Navegacao navegacao) {
+                          VendaService vendaService, Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
 
         ProdutoPanel produtoPanel = new ProdutoPanel(produtoService, categoriaService, utilizador.isAdmin());
+        VendaPanel vendaPanel = new VendaPanel(vendaService, produtoService, clienteService,
+                utilizador.getNomeCompleto());
 
         JTabbedPane separadores = new JTabbedPane();
         separadores.addTab("Inicio", construirInicio(utilizador));
+        separadores.addTab("Vendas", vendaPanel);
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
         separadores.addTab("Clientes", new ClientePanel(clienteService, utilizador.isAdmin()));
@@ -53,10 +56,13 @@ public class DashboardFrame extends JFrame {
         }
 
         // ChangeListener: avisa quando se muda de separador.
-        // Ao abrir "Produtos", recarrega para ver as categorias que se tenham alterado entretanto.
+        // Ao abrir "Produtos" ou "Vendas", recarrega para ver o que mudou noutro separador
+        // (categorias, stock depois de uma venda, clientes novos...).
         separadores.addChangeListener(e -> {
             if (separadores.getSelectedComponent() == produtoPanel) {
                 produtoPanel.recarregar();
+            } else if (separadores.getSelectedComponent() == vendaPanel) {
+                vendaPanel.recarregar();
             }
         });
 
@@ -94,7 +100,7 @@ public class DashboardFrame extends JFrame {
         return cabecalho;
     }
 
-    /** Pagina de boas-vindas (provisoria: os indicadores reais vem quando houver vendas). */
+    /** Pagina de boas-vindas (provisoria: os indicadores reais vem mais a frente). */
     private JPanel construirInicio(Utilizador utilizador) {
         JLabel boasVindas = new JLabel("Bem-vindo, " + utilizador.getNomeCompleto(), SwingConstants.CENTER);
         boasVindas.setFont(boasVindas.getFont().deriveFont(Font.BOLD, 18f));

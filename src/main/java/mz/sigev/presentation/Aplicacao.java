@@ -6,6 +6,7 @@ import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.ProdutoService;
 import mz.sigev.service.UtilizadorService;
+import mz.sigev.service.VendaService;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -23,17 +24,19 @@ public class Aplicacao implements Navegacao {
     private final CategoriaService categoriaService;
     private final ProdutoService produtoService;
     private final ClienteService clienteService;
+    private final VendaService vendaService;
 
     private JFrame janelaActual;
 
     public Aplicacao(AuthService authService, UtilizadorService utilizadorService,
                      CategoriaService categoriaService, ProdutoService produtoService,
-                     ClienteService clienteService) {
+                     ClienteService clienteService, VendaService vendaService) {
         this.authService = authService;
         this.utilizadorService = utilizadorService;
         this.categoriaService = categoriaService;
         this.produtoService = produtoService;
         this.clienteService = clienteService;
+        this.vendaService = vendaService;
     }
 
     /**
@@ -80,7 +83,7 @@ public class Aplicacao implements Navegacao {
     @Override
     public void mostrarDashboard(Utilizador utilizador) {
         mostrar(new DashboardFrame(utilizador, authService, categoriaService, produtoService,
-                clienteService, utilizadorService, this));
+                clienteService, utilizadorService, vendaService, this));
     }
 
     /** Mostra a nova janela ANTES de fechar a anterior: assim nunca ha um instante sem janelas abertas. */
