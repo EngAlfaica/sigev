@@ -5,6 +5,7 @@ import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.ProdutoService;
+import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
 import mz.sigev.service.VendaService;
 
@@ -26,7 +27,7 @@ import java.awt.GridLayout;
 /**
  * Painel principal: cabecalho com o utilizador e o botao de terminar sessao,
  * e um separador por modulo. Os modulos novos acrescentam-se aqui, um separador de cada vez.
- * O separador "Utilizadores" so existe para administradores.
+ * Os separadores "Stock" e "Utilizadores" so existem para administradores.
  */
 public class DashboardFrame extends JFrame {
 
@@ -36,7 +37,8 @@ public class DashboardFrame extends JFrame {
     public DashboardFrame(Utilizador utilizador, AuthService authService,
                           CategoriaService categoriaService, ProdutoService produtoService,
                           ClienteService clienteService, UtilizadorService utilizadorService,
-                          VendaService vendaService, Navegacao navegacao) {
+                          VendaService vendaService, StockService stockService,
+                          Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
@@ -44,25 +46,35 @@ public class DashboardFrame extends JFrame {
         ProdutoPanel produtoPanel = new ProdutoPanel(produtoService, categoriaService, utilizador.isAdmin());
         VendaPanel vendaPanel = new VendaPanel(vendaService, produtoService, clienteService,
                 utilizador.getNomeCompleto());
+        // So os administradores tem o painel de stock (o StockService recusa os outros)
+        StockPanel stockPanel = utilizador.isAdmin()
+                ? new StockPanel(stockService, produtoService, utilizadorService)
+                : null;
 
         JTabbedPane separadores = new JTabbedPane();
         separadores.addTab("Inicio", construirInicio(utilizador));
         separadores.addTab("Vendas", vendaPanel);
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
+        if (stockPanel != null) {
+            separadores.addTab("Stock", stockPanel);
+        }
         separadores.addTab("Clientes", new ClientePanel(clienteService, utilizador.isAdmin()));
         if (utilizador.isAdmin()) {
             separadores.addTab("Utilizadores", new UtilizadorPanel(utilizadorService, utilizador.getId()));
         }
 
         // ChangeListener: avisa quando se muda de separador.
-        // Ao abrir "Produtos" ou "Vendas", recarrega para ver o que mudou noutro separador
-        // (categorias, stock depois de uma venda, clientes novos...).
+        // Ao abrir "Produtos", "Vendas" ou "Stock", recarrega para ver o que mudou noutro separador
+        // (categorias, stock depois de uma venda ou de uma entrada, clientes novos...).
         separadores.addChangeListener(e -> {
-            if (separadores.getSelectedComponent() == produtoPanel) {
+            Object seleccionado = separadores.getSelectedComponent();
+            if (seleccionado == produtoPanel) {
                 produtoPanel.recarregar();
-            } else if (separadores.getSelectedComponent() == vendaPanel) {
+            } else if (seleccionado == vendaPanel) {
                 vendaPanel.recarregar();
+            } else if (stockPanel != null && seleccionado == stockPanel) {
+                stockPanel.recarregar();
             }
         });
 

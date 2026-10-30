@@ -5,6 +5,7 @@ import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.ProdutoService;
+import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
 import mz.sigev.service.VendaService;
 
@@ -25,18 +26,21 @@ public class Aplicacao implements Navegacao {
     private final ProdutoService produtoService;
     private final ClienteService clienteService;
     private final VendaService vendaService;
+    private final StockService stockService;
 
     private JFrame janelaActual;
 
     public Aplicacao(AuthService authService, UtilizadorService utilizadorService,
                      CategoriaService categoriaService, ProdutoService produtoService,
-                     ClienteService clienteService, VendaService vendaService) {
+                     ClienteService clienteService, VendaService vendaService,
+                     StockService stockService) {
         this.authService = authService;
         this.utilizadorService = utilizadorService;
         this.categoriaService = categoriaService;
         this.produtoService = produtoService;
         this.clienteService = clienteService;
         this.vendaService = vendaService;
+        this.stockService = stockService;
     }
 
     /**
@@ -83,7 +87,7 @@ public class Aplicacao implements Navegacao {
     @Override
     public void mostrarDashboard(Utilizador utilizador) {
         mostrar(new DashboardFrame(utilizador, authService, categoriaService, produtoService,
-                clienteService, utilizadorService, vendaService, this));
+                clienteService, utilizadorService, vendaService, stockService, this));
     }
 
     /** Mostra a nova janela ANTES de fechar a anterior: assim nunca ha um instante sem janelas abertas. */

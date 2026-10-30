@@ -1,19 +1,17 @@
 package mz.sigev;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
-
 import mz.sigev.config.ConnectionFactory;
 import mz.sigev.config.DatabaseConfig;
 import mz.sigev.persistence.CategoriaRepositoryJDBC;
 import mz.sigev.persistence.ClienteRepositoryJDBC;
+import mz.sigev.persistence.MovimentoStockRepositoryJDBC;
 import mz.sigev.persistence.ProdutoRepositoryJDBC;
 import mz.sigev.persistence.UtilizadorRepositoryJDBC;
 import mz.sigev.persistence.VendaRepositoryJDBC;
 import mz.sigev.presentation.Aplicacao;
 import mz.sigev.repository.CategoriaRepository;
 import mz.sigev.repository.ClienteRepository;
+import mz.sigev.repository.MovimentoStockRepository;
 import mz.sigev.repository.ProdutoRepository;
 import mz.sigev.repository.UtilizadorRepository;
 import mz.sigev.repository.VendaRepository;
@@ -24,8 +22,13 @@ import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.ProdutoService;
 import mz.sigev.service.Sessao;
+import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
 import mz.sigev.service.VendaService;
+
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * Ponto de entrada. Monta as pecas, uma dentro da outra, passando cada dependencia pelo construtor:
@@ -44,6 +47,7 @@ public class Main {
             ProdutoRepository produtos = new ProdutoRepositoryJDBC(fabrica);
             ClienteRepository clientes = new ClienteRepositoryJDBC(fabrica);
             VendaRepository vendas = new VendaRepositoryJDBC(fabrica);
+            MovimentoStockRepository movimentos = new MovimentoStockRepositoryJDBC(fabrica);
 
             PasswordHasher hasher = new BCryptPasswordHasher();
             Sessao sessao = new Sessao();     // partilhada: o login inicia-a e todos os servicos a consultam
@@ -54,9 +58,10 @@ public class Main {
             ProdutoService produtoService = new ProdutoService(produtos, categorias, sessao);
             ClienteService clienteService = new ClienteService(clientes, sessao);
             VendaService vendaService = new VendaService(vendas, produtos, clientes, sessao);
+            StockService stockService = new StockService(movimentos, produtos, sessao);
 
             Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService,
-                    produtoService, clienteService, vendaService);
+                    produtoService, clienteService, vendaService, stockService);
 
             // Toda a criacao de componentes Swing acontece na Event Dispatch Thread
             SwingUtilities.invokeLater(() -> {
