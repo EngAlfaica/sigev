@@ -4,6 +4,7 @@ import mz.sigev.domain.Utilizador;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
+import mz.sigev.service.DashboardService;
 import mz.sigev.service.ProdutoService;
 import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
@@ -15,14 +16,11 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 
 /**
  * Painel principal: cabecalho com o utilizador e o botao de terminar sessao,
@@ -38,11 +36,12 @@ public class DashboardFrame extends JFrame {
                           CategoriaService categoriaService, ProdutoService produtoService,
                           ClienteService clienteService, UtilizadorService utilizadorService,
                           VendaService vendaService, StockService stockService,
-                          Navegacao navegacao) {
+                          DashboardService dashboardService, Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
 
+        DashboardPanel dashboardPanel = new DashboardPanel(dashboardService, utilizador.getNomeCompleto());
         ProdutoPanel produtoPanel = new ProdutoPanel(produtoService, categoriaService, utilizador.isAdmin());
         VendaPanel vendaPanel = new VendaPanel(vendaService, produtoService, clienteService,
                 utilizador.getNomeCompleto());
@@ -52,7 +51,7 @@ public class DashboardFrame extends JFrame {
                 : null;
 
         JTabbedPane separadores = new JTabbedPane();
-        separadores.addTab("Inicio", construirInicio(utilizador));
+        separadores.addTab("Inicio", dashboardPanel);
         separadores.addTab("Vendas", vendaPanel);
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
@@ -65,11 +64,13 @@ public class DashboardFrame extends JFrame {
         }
 
         // ChangeListener: avisa quando se muda de separador.
-        // Ao abrir "Produtos", "Vendas" ou "Stock", recarrega para ver o que mudou noutro separador
-        // (categorias, stock depois de uma venda ou de uma entrada, clientes novos...).
+        // Ao abrir "Inicio", "Produtos", "Vendas" ou "Stock", recarrega para ver o que mudou noutro separador
+        // (vendas feitas, stock depois de uma venda ou de uma entrada, categorias, clientes novos...).
         separadores.addChangeListener(e -> {
             Object seleccionado = separadores.getSelectedComponent();
-            if (seleccionado == produtoPanel) {
+            if (seleccionado == dashboardPanel) {
+                dashboardPanel.recarregar();
+            } else if (seleccionado == produtoPanel) {
                 produtoPanel.recarregar();
             } else if (seleccionado == vendaPanel) {
                 vendaPanel.recarregar();
@@ -110,21 +111,6 @@ public class DashboardFrame extends JFrame {
         cabecalho.add(titulo, BorderLayout.WEST);
         cabecalho.add(direita, BorderLayout.EAST);
         return cabecalho;
-    }
-
-    /** Pagina de boas-vindas (provisoria: os indicadores reais vem mais a frente). */
-    private JPanel construirInicio(Utilizador utilizador) {
-        JLabel boasVindas = new JLabel("Bem-vindo, " + utilizador.getNomeCompleto(), SwingConstants.CENTER);
-        boasVindas.setFont(boasVindas.getFont().deriveFont(Font.BOLD, 18f));
-        JLabel dica = new JLabel("Escolha um modulo nos separadores acima.", SwingConstants.CENTER);
-
-        JPanel texto = new JPanel(new GridLayout(2, 1, 0, 8));
-        texto.add(boasVindas);
-        texto.add(dica);
-
-        JPanel centrado = new JPanel(new GridBagLayout());    // um unico componente fica no centro
-        centrado.add(texto);
-        return centrado;
     }
 
     private void terminarSessao() {

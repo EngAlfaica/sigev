@@ -4,6 +4,7 @@ import mz.sigev.config.ConnectionFactory;
 import mz.sigev.config.DatabaseConfig;
 import mz.sigev.persistence.CategoriaRepositoryJDBC;
 import mz.sigev.persistence.ClienteRepositoryJDBC;
+import mz.sigev.persistence.ConsultaVendasRepositoryJDBC;
 import mz.sigev.persistence.MovimentoStockRepositoryJDBC;
 import mz.sigev.persistence.ProdutoRepositoryJDBC;
 import mz.sigev.persistence.UtilizadorRepositoryJDBC;
@@ -11,6 +12,7 @@ import mz.sigev.persistence.VendaRepositoryJDBC;
 import mz.sigev.presentation.Aplicacao;
 import mz.sigev.repository.CategoriaRepository;
 import mz.sigev.repository.ClienteRepository;
+import mz.sigev.repository.ConsultaVendasRepository;
 import mz.sigev.repository.MovimentoStockRepository;
 import mz.sigev.repository.ProdutoRepository;
 import mz.sigev.repository.UtilizadorRepository;
@@ -20,6 +22,7 @@ import mz.sigev.security.PasswordHasher;
 import mz.sigev.service.AuthService;
 import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
+import mz.sigev.service.DashboardService;
 import mz.sigev.service.ProdutoService;
 import mz.sigev.service.Sessao;
 import mz.sigev.service.StockService;
@@ -29,6 +32,7 @@ import mz.sigev.service.VendaService;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import java.time.Clock;
 
 /**
  * Ponto de entrada. Monta as pecas, uma dentro da outra, passando cada dependencia pelo construtor:
@@ -48,6 +52,7 @@ public class Main {
             ClienteRepository clientes = new ClienteRepositoryJDBC(fabrica);
             VendaRepository vendas = new VendaRepositoryJDBC(fabrica);
             MovimentoStockRepository movimentos = new MovimentoStockRepositoryJDBC(fabrica);
+            ConsultaVendasRepository consultas = new ConsultaVendasRepositoryJDBC(fabrica);
 
             PasswordHasher hasher = new BCryptPasswordHasher();
             Sessao sessao = new Sessao();     // partilhada: o login inicia-a e todos os servicos a consultam
@@ -59,9 +64,12 @@ public class Main {
             ClienteService clienteService = new ClienteService(clientes, sessao);
             VendaService vendaService = new VendaService(vendas, produtos, clientes, sessao);
             StockService stockService = new StockService(movimentos, produtos, sessao);
+            // O relogio do sistema: nos testes usa-se um relogio parado, aqui o verdadeiro
+            DashboardService dashboardService =
+                    new DashboardService(consultas, produtos, sessao, Clock.systemDefaultZone());
 
             Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService,
-                    produtoService, clienteService, vendaService, stockService);
+                    produtoService, clienteService, vendaService, stockService, dashboardService);
 
             // Toda a criacao de componentes Swing acontece na Event Dispatch Thread
             SwingUtilities.invokeLater(() -> {
