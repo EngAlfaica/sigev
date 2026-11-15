@@ -1,6 +1,7 @@
 package mz.sigev.presentation;
 
 import mz.sigev.domain.RelatorioVendas;
+import mz.sigev.domain.Venda;
 import mz.sigev.domain.VendaResumo;
 import mz.sigev.service.RelatorioService;
 import mz.sigev.util.ExportadorCsv;
@@ -24,6 +25,8 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -33,6 +36,7 @@ import java.util.concurrent.ExecutionException;
 /**
  * Ecra unico de historico de vendas e relatorio por datas: escolhe-se o periodo e o ecra mostra os
  * numeros do periodo, a lista das vendas e os produtos mais vendidos. Pode exportar-se cada parte para CSV.
+ * Com duplo clique numa venda (ou com o botao "Ver detalhes da venda") abre-se o detalhe, com os itens.
  * O administrador ve as vendas de todos; o vendedor so as suas (regra do RelatorioService).
  *
  * A pesquisa corre num SwingWorker proprio (Carregamento), em duas etapas: 1) o resumo e os mais
@@ -51,8 +55,9 @@ public class HistoricoRelatorioPanel extends JPanel {
 
     private final RelatorioService servico;
 
-    // Periodo e exportacoes
+    // Periodo, detalhe e exportacoes
     private final SeletorPeriodo seletor = new SeletorPeriodo(this::pesquisar);
+    private final JButton btnDetalhes = new JButton("Ver detalhes da venda");
     private final JButton btnExportarVendas = new JButton("Exportar vendas (CSV)");
     private final JButton btnExportarRelatorio = new JButton("Exportar relatorio (CSV)");
 
@@ -82,6 +87,7 @@ public class HistoricoRelatorioPanel extends JPanel {
     private Carregamento carregamentoActual;     // a pesquisa mais recente
     private int numeroPedido;                    // identifica a pesquisa mais recente
     private boolean exportando;                  // true enquanto um CSV esta a ser gravado
+    private boolean aCarregarDetalhe;            // true enquanto o detalhe de uma venda e carregado
 
     /** O resultado de uma pesquisa completa. */
     private record Resultado(RelatorioVendas relatorio, List<VendaResumo> vendas) { }
@@ -100,11 +106,10 @@ public class HistoricoRelatorioPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         construirInterface();
-        btnExportarVendas.addActionListener(e -> exportarVendas());
-        btnExportarRelatorio.addActionListener(e -> exportarRelatorio());
-        btnCancelar.addActionListener(e -> cancelar());
+        ligarEventos();
         btnCancelar.setEnabled(false);
         actualizarBotoesExportar();
+        actualizarBotaoDetalhes();
         pesquisar();
     }
 
@@ -133,6 +138,7 @@ public class HistoricoRelatorioPanel extends JPanel {
 
         // ---- Esquerda: vendas ----
         configurarTabela(tabelaVendas);
+        tabelaVendas.setToolTipText("Duplo clique para ver os itens da venda");
         tabelaVendas.getColumnModel().getColumn(VendaResumoTableModel.COL_NUMERO).setPreferredWidth(90);
         tabelaVendas.getColumnModel().getColumn(VendaResumoTableModel.COL_DATA).setPreferredWidth(120);
         tabelaVendas.getColumnModel().getColumn(VendaResumoTableModel.COL_VENDEDOR).setPreferredWidth(110);
@@ -186,21 +192,22 @@ public class HistoricoRelatorioPanel extends JPanel {
         divisao.setResizeWeight(0.6);
         divisao.setContinuousLayout(true);
 
-        // ---- Fundo: exportacoes, barra de progresso, Cancelar e mensagem ----
+        // ---- Fundo: detalhe, exportacoes, barra de progresso, Cancelar e mensagem ----
         barra.setStringPainted(true);
         barra.setPreferredSize(new Dimension(240, 20));
         barra.setVisible(false);
 
-        JPanel exportacoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        exportacoes.add(btnExportarVendas);
-        exportacoes.add(btnExportarRelatorio);
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        botoes.add(btnDetalhes);
+        botoes.add(btnExportarVendas);
+        botoes.add(btnExportarRelatorio);
 
         JPanel progresso = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         progresso.add(barra);
         progresso.add(btnCancelar);
 
         JPanel linhaBotoes = new JPanel(new BorderLayout(8, 0));
-        linhaBotoes.add(exportacoes, BorderLayout.WEST);
+        linhaBotoes.add(botoes, BorderLayout.WEST);
         linhaBotoes.add(progresso, BorderLayout.EAST);
 
         JPanel sul = new JPanel(new BorderLayout(0, 6));
@@ -210,6 +217,30 @@ public class HistoricoRelatorioPanel extends JPanel {
         add(topo, BorderLayout.NORTH);
         add(divisao, BorderLayout.CENTER);
         add(sul, BorderLayout.SOUTH);
+    }
+
+    private void ligarEventos() {
+        btnDetalhes.addActionListener(e -> abrirDetalhe());
+        btnExportarVendas.addActionListener(e -> exportarVendas());
+        btnExportarRelatorio.addActionListener(e -> exportarRelatorio());
+        btnCancelar.addActionListener(e -> cancelar());
+
+        // ListSelectionListener: o botao de detalhe so se activa quando ha uma venda seleccionada
+        tabelaVendas.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                actualizarBotaoDetalhes();
+            }
+        });
+
+        // MouseListener: duplo clique numa venda abre o detalhe
+        tabelaVendas.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    abrirDetalhe();
+                }
+            }
+        });
     }
 
     private static void configurarTabela(JTable tabela) {
@@ -367,6 +398,40 @@ public class HistoricoRelatorioPanel extends JPanel {
 
         mensagem.setText(" ");
         actualizarBotoesExportar();
+        actualizarBotaoDetalhes();
+    }
+
+    // ------------------------------------------------------------------
+    // Detalhe de uma venda
+    // ------------------------------------------------------------------
+
+    /** Carrega a venda seleccionada (com os itens) fora da EDT e abre o dialogo de detalhe. */
+    private void abrirDetalhe() {
+        int linha = tabelaVendas.getSelectedRow();
+        if (aCarregarDetalhe || linha < 0) {
+            return;
+        }
+        VendaResumo resumo = modeloVendas.getVenda(linha);
+
+        aCarregarDetalhe = true;
+        actualizarBotaoDetalhes();
+        mostrarNeutro("A carregar a venda " + resumo.numeroVenda() + "...");
+
+        Tarefa.<Venda>executar(
+                () -> servico.obterVenda(resumo.id()),                              // EM SEGUNDO PLANO
+                venda -> {                                                          // NA EDT
+                    mensagem.setText(" ");
+                    DetalheVendaDialog.mostrar(this, resumo, venda);                // modal: so volta ao fechar
+                },
+                erro -> mostrarErro(MensagensErro.paraUtilizador(erro)),
+                () -> {
+                    aCarregarDetalhe = false;
+                    actualizarBotaoDetalhes();
+                });
+    }
+
+    private void actualizarBotaoDetalhes() {
+        btnDetalhes.setEnabled(!aCarregarDetalhe && tabelaVendas.getSelectedRow() >= 0);
     }
 
     // ------------------------------------------------------------------

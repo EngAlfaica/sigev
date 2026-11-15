@@ -4,17 +4,20 @@ import mz.sigev.domain.ProdutoVendido;
 import mz.sigev.domain.RelatorioVendas;
 import mz.sigev.domain.ResumoVendas;
 import mz.sigev.domain.Utilizador;
+import mz.sigev.domain.Venda;
 import mz.sigev.domain.VendaResumo;
 import mz.sigev.repository.ConsultaVendasRepository;
+import mz.sigev.repository.VendaRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Historico de vendas e relatorio por datas. Depende de INTERFACES, nunca do JDBC.
+ * Historico de vendas, detalhe de uma venda e relatorio por datas. Depende de INTERFACES, nunca do JDBC.
  *
  * Permissoes (as mesmas do dashboard): qualquer utilizador com sessao pode consultar, mas o
  * administrador ve as vendas de todos e um vendedor so ve as suas. A regra esta AQUI, nao na janela.
@@ -28,10 +31,12 @@ public class RelatorioService {
     public static final int PRODUTOS_NO_RELATORIO = 10;
 
     private final ConsultaVendasRepository consultas;
+    private final VendaRepository vendas;
     private final Sessao sessao;
 
-    public RelatorioService(ConsultaVendasRepository consultas, Sessao sessao) {
+    public RelatorioService(ConsultaVendasRepository consultas, VendaRepository vendas, Sessao sessao) {
         this.consultas = consultas;
+        this.vendas = vendas;
         this.sessao = sessao;
     }
 
@@ -56,6 +61,23 @@ public class RelatorioService {
 
         return new RelatorioVendas(desde, ate, resumo.quantidade(), resumo.total(),
                 ticketMedio(resumo), maisVendidos, filtro != null);
+    }
+
+    /**
+     * Uma venda com os seus itens (o detalhe do historico).
+     * O administrador abre qualquer venda; um vendedor so abre as que ele proprio fez.
+     *
+     * @throws ValidacaoException      se a venda nao existir
+     * @throws AcessoNegadoException   se um vendedor tentar abrir a venda de outro
+     */
+    public Venda obterVenda(long vendaId) {
+        Utilizador actor = sessao.exigirAutenticado();
+        Venda venda = vendas.procurarPorId(vendaId)
+                .orElseThrow(() -> new ValidacaoException("A venda ja nao existe."));
+        if (!actor.isAdmin() && !Objects.equals(actor.getId(), venda.getUtilizadorId())) {
+            throw new AcessoNegadoException("So pode consultar as suas proprias vendas.");
+        }
+        return venda;
     }
 
     /** true se o utilizador com sessao so ve as suas vendas (um vendedor). */

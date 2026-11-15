@@ -68,8 +68,8 @@ public class Main {
             // O relogio do sistema: nos testes usa-se um relogio parado, aqui o verdadeiro
             DashboardService dashboardService =
                     new DashboardService(consultas, produtos, sessao, Clock.systemDefaultZone());
-            // Historico de vendas e relatorio por datas (usa as mesmas consultas e a mesma sessao)
-            RelatorioService relatorioService = new RelatorioService(consultas, sessao);
+            // Historico, detalhe de uma venda e relatorio por datas
+            RelatorioService relatorioService = new RelatorioService(consultas, vendas, sessao);
 
             Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService,
                     produtoService, clienteService, vendaService, stockService, dashboardService,
