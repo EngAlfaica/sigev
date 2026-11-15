@@ -24,6 +24,7 @@ import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.DashboardService;
 import mz.sigev.service.ProdutoService;
+import mz.sigev.service.RelatorioService;
 import mz.sigev.service.Sessao;
 import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
@@ -67,9 +68,12 @@ public class Main {
             // O relogio do sistema: nos testes usa-se um relogio parado, aqui o verdadeiro
             DashboardService dashboardService =
                     new DashboardService(consultas, produtos, sessao, Clock.systemDefaultZone());
+            // Historico de vendas e relatorio por datas (usa as mesmas consultas e a mesma sessao)
+            RelatorioService relatorioService = new RelatorioService(consultas, sessao);
 
             Aplicacao aplicacao = new Aplicacao(authService, utilizadorService, categoriaService,
-                    produtoService, clienteService, vendaService, stockService, dashboardService);
+                    produtoService, clienteService, vendaService, stockService, dashboardService,
+                    relatorioService);
 
             // Toda a criacao de componentes Swing acontece na Event Dispatch Thread
             SwingUtilities.invokeLater(() -> {

@@ -6,6 +6,7 @@ import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.DashboardService;
 import mz.sigev.service.ProdutoService;
+import mz.sigev.service.RelatorioService;
 import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
 import mz.sigev.service.VendaService;
@@ -29,13 +30,15 @@ public class Aplicacao implements Navegacao {
     private final VendaService vendaService;
     private final StockService stockService;
     private final DashboardService dashboardService;
+    private final RelatorioService relatorioService;
 
     private JFrame janelaActual;
 
     public Aplicacao(AuthService authService, UtilizadorService utilizadorService,
                      CategoriaService categoriaService, ProdutoService produtoService,
                      ClienteService clienteService, VendaService vendaService,
-                     StockService stockService, DashboardService dashboardService) {
+                     StockService stockService, DashboardService dashboardService,
+                     RelatorioService relatorioService) {
         this.authService = authService;
         this.utilizadorService = utilizadorService;
         this.categoriaService = categoriaService;
@@ -44,6 +47,7 @@ public class Aplicacao implements Navegacao {
         this.vendaService = vendaService;
         this.stockService = stockService;
         this.dashboardService = dashboardService;
+        this.relatorioService = relatorioService;
     }
 
     /**
@@ -91,7 +95,8 @@ public class Aplicacao implements Navegacao {
     public void mostrarDashboard(Utilizador utilizador) {
         // O ULTIMO argumento (this) e a Navegacao: sem ele o DashboardFrame nao compila
         mostrar(new DashboardFrame(utilizador, authService, categoriaService, produtoService,
-                clienteService, utilizadorService, vendaService, stockService, dashboardService, this));
+                clienteService, utilizadorService, vendaService, stockService, dashboardService,
+                relatorioService, this));
     }
 
     /** Mostra a nova janela ANTES de fechar a anterior: assim nunca ha um instante sem janelas abertas. */

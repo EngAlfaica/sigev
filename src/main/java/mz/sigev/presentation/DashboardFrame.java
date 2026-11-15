@@ -6,6 +6,7 @@ import mz.sigev.service.CategoriaService;
 import mz.sigev.service.ClienteService;
 import mz.sigev.service.DashboardService;
 import mz.sigev.service.ProdutoService;
+import mz.sigev.service.RelatorioService;
 import mz.sigev.service.StockService;
 import mz.sigev.service.UtilizadorService;
 import mz.sigev.service.VendaService;
@@ -36,7 +37,8 @@ public class DashboardFrame extends JFrame {
                           CategoriaService categoriaService, ProdutoService produtoService,
                           ClienteService clienteService, UtilizadorService utilizadorService,
                           VendaService vendaService, StockService stockService,
-                          DashboardService dashboardService, Navegacao navegacao) {
+                          DashboardService dashboardService, RelatorioService relatorioService,
+                          Navegacao navegacao) {
         super("SIGEV - Painel principal");
         this.authService = authService;
         this.navegacao = navegacao;
@@ -45,6 +47,8 @@ public class DashboardFrame extends JFrame {
         ProdutoPanel produtoPanel = new ProdutoPanel(produtoService, categoriaService, utilizador.isAdmin());
         VendaPanel vendaPanel = new VendaPanel(vendaService, produtoService, clienteService,
                 utilizador.getNomeCompleto());
+        // Historico e relatorio num so ecra, para todos: o administrador ve as vendas de todos, o vendedor so as suas
+        HistoricoRelatorioPanel historicoRelatorioPanel = new HistoricoRelatorioPanel(relatorioService);
         // So os administradores tem o painel de stock (o StockService recusa os outros)
         StockPanel stockPanel = utilizador.isAdmin()
                 ? new StockPanel(stockService, produtoService, utilizadorService)
@@ -53,6 +57,7 @@ public class DashboardFrame extends JFrame {
         JTabbedPane separadores = new JTabbedPane();
         separadores.addTab("Inicio", dashboardPanel);
         separadores.addTab("Vendas", vendaPanel);
+        separadores.addTab("Historico e relatorios", historicoRelatorioPanel);
         separadores.addTab("Categorias", new CategoriaPanel(categoriaService, utilizador.isAdmin()));
         separadores.addTab("Produtos", produtoPanel);
         if (stockPanel != null) {
@@ -64,8 +69,8 @@ public class DashboardFrame extends JFrame {
         }
 
         // ChangeListener: avisa quando se muda de separador.
-        // Ao abrir "Inicio", "Produtos", "Vendas" ou "Stock", recarrega para ver o que mudou noutro separador
-        // (vendas feitas, stock depois de uma venda ou de uma entrada, categorias, clientes novos...).
+        // Ao abrir "Inicio", "Produtos", "Vendas", "Historico e relatorios" ou "Stock", recarrega para ver
+        // o que mudou noutro separador (vendas feitas, stock depois de uma venda ou de uma entrada, ...).
         separadores.addChangeListener(e -> {
             Object seleccionado = separadores.getSelectedComponent();
             if (seleccionado == dashboardPanel) {
@@ -74,6 +79,8 @@ public class DashboardFrame extends JFrame {
                 produtoPanel.recarregar();
             } else if (seleccionado == vendaPanel) {
                 vendaPanel.recarregar();
+            } else if (seleccionado == historicoRelatorioPanel) {
+                historicoRelatorioPanel.recarregar();
             } else if (stockPanel != null && seleccionado == stockPanel) {
                 stockPanel.recarregar();
             }
