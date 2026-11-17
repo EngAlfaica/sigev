@@ -46,13 +46,13 @@ Correm contra a base `sigev_test` e testam os repositórios JDBC com SQL real. T
 
 | Classe | Testes | O que verifica | Resultado |
 |---|---|---|---|
-| `CategoriaRepositoryJDBCIT` | 5 | Id gerado, procura sem distinguir maiúsculas, nome duplicado, desactivação, pesquisa | [preencher] |
-| `ClienteRepositoryJDBCIT` | 9 | Campos opcionais, actualização, ordenação, pesquisa, desactivar e reactivar, ids inexistentes | [preencher] |
-| `ProdutoRepositoryJDBCIT` | 6 | Persistência por código, código duplicado, stock baixo, actualizar sem mexer no stock, pesquisa, desactivação | [preencher] |
-| `UtilizadorRepositoryJDBCIT` | 8 | Nome de utilizador duplicado, actualização sem alterar o hash nem o login, nova palavra-passe, desactivação, contagem de administradores | [preencher] |
-| `MovimentoStockRepositoryJDBCIT` | 8 | Entradas e ajustes, ajuste para zero, rollback se falhar a gravação do movimento, histórico, entradas em paralelo sem perder quantidades | [preencher] |
-| `VendaRepositoryJDBCIT` | 12 | Venda, itens, stock e movimentos numa transacção, recusas e rollback, preço histórico, vendas em paralelo e sem deadlock | [preencher] |
-| `ConsultaVendasRepositoryJDBCIT` | 10 | Resumo e vendas recentes: filtro por utilizador, vendas anuladas ignoradas, período semiaberto, limite inválido | [preencher] |
+| `CategoriaRepositoryJDBCIT` | 5 | Id gerado, procura sem distinguir maiúsculas, nome duplicado, desactivação, pesquisa | 0 falhas (execução de 17/11/2026) |
+| `ClienteRepositoryJDBCIT` | 9 | Campos opcionais, actualização, ordenação, pesquisa, desactivar e reactivar, ids inexistentes | 0 falhas (execução de 17/11/2026) |
+| `ProdutoRepositoryJDBCIT` | 6 | Persistência por código, código duplicado, stock baixo, actualizar sem mexer no stock, pesquisa, desactivação | 0 falhas (execução de 17/11/2026) |
+| `UtilizadorRepositoryJDBCIT` | 8 | Nome de utilizador duplicado, actualização sem alterar o hash nem o login, nova palavra-passe, desactivação, contagem de administradores | 0 falhas (execução de 17/11/2026) |
+| `MovimentoStockRepositoryJDBCIT` | 8 | Entradas e ajustes, ajuste para zero, rollback se falhar a gravação do movimento, histórico, entradas em paralelo sem perder quantidades | 0 falhas (execução de 17/11/2026) |
+| `VendaRepositoryJDBCIT` | 12 | Venda, itens, stock e movimentos numa transacção, recusas e rollback, preço histórico, vendas em paralelo e sem deadlock | 0 falhas (execução de 17/11/2026) |
+| `ConsultaVendasRepositoryJDBCIT` | 10 | Resumo e vendas recentes: filtro por utilizador, vendas anuladas ignoradas, período semiaberto, limite inválido | 0 falhas (execução de 17/11/2026) |
 | `RelatorioVendasRepositoryJDBCIT` | 11 | Vendas por período e produtos mais vendidos: soma, ordenação, desempate, limite, filtros | 11 testes, 0 falhas (execução de 11/11/2026) |
 
 ## Cobertura dos testes exigidos

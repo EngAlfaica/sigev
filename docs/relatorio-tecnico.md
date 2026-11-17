@@ -1,9 +1,9 @@
 # Relatório técnico — SIGEV
 
 **Cadeira:** Programação Orientada a Objectos II
-**Grupo:** [nomes e números dos 4 elementos]
-**Docente:** [nome do docente]
-**Data de entrega:** [data]
+**Grupo:** Alfaica, Keen Anastacio; Lima, Laercio Alexadrandre Dias; Francisco, Liroy Pita
+**Docente:** Eng.Ruben Manhica
+**Data de entrega:** 18/11/2026
 
 ## 1. Introdução
 
@@ -60,7 +60,7 @@ Todo o acesso aos serviços e à base de dados corre fora da EDT:
 
 O esquema tem 7 tabelas (`utilizadores`, `categorias`, `produtos`, `clientes`, `vendas`, `itens_venda`, `movimentos_stock`), com chaves primárias e estrangeiras, unicidade, restrições de preço e quantidade, índices e datas de registo. As cardinalidades estão em [`arquitectura.md`](arquitectura.md).
 
-**PostgreSQL em vez de MySQL.** O enunciado previa MySQL; o grupo usou PostgreSQL. [Escrever aqui o motivo da escolha do grupo.] Do ponto de vista técnico, o PostgreSQL oferece `NUMERIC` exacto para valores monetários, colunas `IDENTITY`, restrições `CHECK`, índices sobre expressões (nome de categoria único sem distinguir maiúsculas) e bloqueio de linhas em transacções, que o projecto usa nas vendas.
+**PostgreSQL em vez de MySQL.** O grupo escolheu o PostgreSQL por ser uma base de dados relacional robusta e de código aberto, com forte suporte a transacções e ao controlo de concorrência, que são o núcleo da operação mais crítica do sistema: a venda. Do ponto de vista técnico, o PostgreSQL oferece `NUMERIC` exacto para valores monetários, colunas `IDENTITY`, restrições `CHECK`, índices sobre expressões (nome de categoria único sem distinguir maiúsculas) e bloqueio de linhas em transacções, que o projecto usa nas vendas.
 
 ## 7. Integridade das vendas
 
@@ -72,7 +72,7 @@ Palavras-passe com BCrypt e salt, nunca em texto simples nem no código; permiss
 
 ## 9. Testes
 
-252 testes unitários passam sem base de dados, e existem testes de integração para os repositórios JDBC (executados à parte). Ver [`testes.md`](testes.md).
+252 testes unitários passam sem base de dados (os serviços são testados com repositórios em memória). Existem também 69 testes de integração dos repositórios JDBC, executados à parte contra a base `sigev_test`, que incluem transacções, rollback e vendas em paralelo (sem stock negativo nem deadlock). Ver [`testes.md`](testes.md).
 
 ## 10. Limitações e melhorias futuras
 
@@ -82,8 +82,8 @@ Palavras-passe com BCrypt e salt, nunca em texto simples nem no código; permiss
 
 ## 11. Trabalho em grupo e Git
 
-Branches `main`, `develop` e `feature/*`, com commits pequenos (`feat:`, `fix:`, `test:`, `docs:`). Divisão do trabalho: [descrever o que cada elemento fez].
+Branches `main`, `develop` e `feature/*`, com commits pequenos (`feat:`, `fix:`, `test:`, `docs:`).
 
 ## 12. Conclusão
 
-O SIGEV cumpre os requisitos funcionais, com arquitectura em camadas, interfaces reais, persistência transaccional, tarefas em segundo plano e testes automatizados. [Opcional: o que o grupo aprendeu.]
+O SIGEV cumpre os requisitos funcionais, com arquitectura em camadas, interfaces reais, persistência transaccional, tarefas em segundo plano e testes automatizados. 
